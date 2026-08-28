@@ -1,0 +1,39 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+backend/pytest-cache-files-*
+.mypy_cache/
+.ruff_cache/
+
+# ---- 虚拟环境 ----
+.venv/
+venv/
+
+# ---- 本地环境与密钥（严禁提交）----
+.env
+.env.local
+
+# ---- backend 运行产物 ----
+backend/logs/
+backend/data/
+data/knowledge/vectorstore/
+*.log
+
+# ---- 测试临时目录（沙箱兼容，自清理，兜底忽略）----
+backend/tests/.tmp_logs_*/
+backend/tests/.tmp_kb_*/
+
+# ---- 前端构建产物 ----
+frontend/node_modules/
+frontend/dist/
+
+# ---- 编辑器/系统 ----
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# ---- 大体积参考书（不入库）----
+/Hello-Agents*.pdf

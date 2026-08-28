@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>智旅通 TravelMate</title>
+<style>
+  :root {
+    --primary: #2f6fed;
+    --primary-dark: #1e50b8;
+    --bg: #f4f6fa;
+    --card: #ffffff;
+    --border: #e3e8f0;
+    --text: #22304a;
+    --muted: #7a8699;
+    --danger: #d64545;
+    --radius: 12px;
+    --shadow: 0 2px 10px rgba(31, 55, 102, 0.08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+  .app-header {
+    background: linear-gradient(135deg, #2f6fed, #5b8cff);
+    color: #fff;
+    padding: 22px 16px;
+    text-align: center;
+  }
+  .app-header h1 { margin: 0; font-size: 22px; letter-spacing: 1px; }
+  .app-header p { margin: 6px 0 0; font-size: 13px; opacity: .85; }
+  .tabs {
+    display: flex;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 14px 16px 0;
+    gap: 8px;
+  }
+  .tab-btn {
+    flex: 1;
+    max-width: 200px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    border-radius: 10px 10px 0 0;
+    cursor: pointer;
+    font-size: 15px;
+    color: var(--muted);
+  }
+  .tab-btn.active {
+    color: var(--primary);
+    border-color: var(--primary);
+    border-bottom-color: var(--card);
+    font-weight: 600;
+  }
+  main { max-width: 960px; margin: 0 auto; padding: 0 16px 48px; }
+  .view { display: none; }
+  .view.active { display: block; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 20px;
+    margin-top: 16px;
+  }
+  .card h2 {
+    font-size: 16px;
+    margin: 0 0 12px;
+    padding-left: 8px;
+    border-left: 4px solid var(--primary);
+  }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
+  .form-full { grid-column: 1 / -1; }
+  label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  input, select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 14px;
+    background: #fbfcfe;
+  }
+  input:focus, select:focus { outline: none; border-color: var(--primary); background: #fff; }
+  .btn {
+    display: inline-block;
+    border: none;
+    border-radius: 8px;
+    padding: 12px 22px;
+    font-size: 15px;
+    cursor: pointer;
+    background: var(--primary);
+    color: #fff;
+  }
+  .btn:hover:not(:disabled) { background: var(--primary-dark); }
+  .btn:disabled { opacity: .6; cursor: not-allowed; }
+  .btn-block { width: 100%; margin-top: 18px; }
+  .hidden { display: none !important; }
+  .error {
+    background: #fdecec;
+    border: 1px solid #f5b9b9;
+    color: #a33;
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-top: 16px;
+    font-size: 14px;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .muted { color: var(--muted); font-size: 13px; }
+  .result-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  .badge { font-size: 12px; padding: 3px 10px; border-radius: 20px; background: #e8f0fe; color: var(--primary); }
+
+  /* ---- Markdown 渲染样式 ---- */
+  .md h1, .md h2, .md h3 { margin: 14px 0 8px; line-height: 1.4; }
+  .md h1 { font-size: 20px; }
+  .md h2 { font-size: 17px; }
+  .md h3 { font-size: 15px; }
+  .md p { line-height: 1.75; margin: 8px 0; font-size: 14.5px; }
+  .md ul, .md ol { line-height: 1.8; padding-left: 22px; }
+  .md pre { background: #f2f5fa; border-radius: 8px; padding: 12px; overflow-x: auto; font-size: 13px; }
+  .md code { background: #eef2f8; border-radius: 4px; padding: 1px 5px; font-size: 13px; }
+  .md pre code { background: none; padding: 0; }
+  .md table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 13.5px; }
+  .md th, .md td { border: 1px solid var(--border); padding: 7px 10px; text-align: left; }
+  .md th { background: #f0f4fb; }
+
+  /* ---- 工具轨迹时间线 ---- */
+  .trace-item { border: 1px solid var(--border); border-radius: 8px; margin: 8px 0; overflow: hidden; }
+  .trace-item summary {
+    cursor: pointer;
+    padding: 10px 12px;
+    background: #f8fafd;
+    font-size: 14px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    list-style: none;
+  }
+  .trace-item summary::-webkit-details-marker { display: none; }
+  .trace-item summary::before { content: "▸"; color: var(--muted); font-size: 12px; }
+  .trace-item[open] summary::before { content: "▾"; }
+  .trace-item summary:hover { background: #eef3fb; }
+  .trace-idx { color: var(--muted); font-size: 12px; }
+  .trace-name { font-weight: 600; color: var(--primary); }
+  .trace-body { padding: 10px 12px; font-size: 13px; }
+  .trace-row { margin: 6px 0; }
+  .trace-label { color: var(--muted); margin-right: 8px; font-size: 12px; }
+  .trace-body code { background: #f2f5fa; padding: 2px 6px; border-radius: 4px; word-break: break-all; }
+
+  /* ---- 旅行问答对话流 ---- */
+  .chat-box { display: flex; flex-direction: column; gap: 12px; min-height: 320px; max-height: 520px; overflow-y: auto; padding: 4px; }
+  .msg { max-width: 82%; padding: 10px 14px; border-radius: 12px; font-size: 14.5px; line-height: 1.7; white-space: pre-wrap; word-break: break-word; }
+  .msg.user { align-self: flex-end; background: var(--primary); color: #fff; border-bottom-right-radius: 4px; }
+  .msg.assistant { align-self: flex-start; background: #eef3fb; border-bottom-left-radius: 4px; }
+  .msg.error-msg { align-self: flex-start; background: #fdecec; color: #a33; border: 1px solid #f5b9b9; }
+  .msg .trace-wrap { margin-top: 8px; }
+  .typing { color: var(--muted); font-size: 13px; padding: 2px 4px; }
+  .chat-input-row { display: flex; gap: 10px; margin-top: 14px; }
+  .chat-input-row input { flex: 1; }
+  .chat-input-row .btn { padding: 10px 20px; }
+
+  @media (max-width: 640px) {
+    .app-header h1 { font-size: 18px; }
+    main { padding: 0 10px 32px; }
+    .card { padding: 14px; }
+  }
+</style>
+</head>
+<body>
+<header class="app-header">
+  <h1>智旅通 TravelMate</h1>
+  <p>智能旅行助手 · 行程规划与旅行知识问答</p>
+</header>
+
+<nav class="tabs">
+  <button class="tab-btn active" type="button" data-view="plan">行程规划</button>
+  <button class="tab-btn" type="button" data-view="qa">旅行问答</button>
+</nav>
+
+<main>
+  <!-- ===================== 行程规划视图（主视图） ===================== -->
+  <section id="view-plan" class="view active">
+    <div class="card">
+      <h2>规划你的旅程</h2>
+      <form id="plan-form" class="form-grid">
+        <div>
+          <label for="plan-dest">目的地 *</label>
+          <input id="plan-dest" type="text" placeholder="如：杭州" required>
+        </div>
+        <div>
+          <label for="plan-date">出行日期</label>
+          <input id="plan-date" type="date">
+        </div>
+        <div>
+          <label for="plan-days">天数</label>
+          <input id="plan-days" type="number" min="1" max="30" value="3">
+        </div>
+        <div>
+          <label for="plan-budget">预算（元）</label>
+          <input id="plan-budget" type="number" min="0" step="100" placeholder="如：5000">
+        </div>
+        <div class="form-full">
+          <label for="plan-pref">偏好（可选）</label>
+          <input id="plan-pref" type="text" placeholder="如：美食、亲子、节奏慢一点">
+        </div>
+        <div class="form-full">
+          <button id="plan-btn" class="btn btn-block" type="submit">开始规划</button>
+        </div>
+      </form>
+    </div>
+
+    <div id="plan-error" class="error hidden"></div>
+
+    <div id="plan-result" class="hidden">
+      <div class="card">
+        <div class="result-head">
+          <h2>行程方案</h2>
+          <span id="plan-badge" class="badge">plan</span>
+        </div>
+        <div id="plan-answer" class="md"></div>
+      </div>
+      <div class="card">
+        <h2>预算明细</h2>
+        <p class="muted">以下表格摘自行程方案中的预算明细（若方案未生成表格则显示提示）。</p>
+        <div id="plan-budget" class="md"></div>
+      </div>
+      <div class="card">
+        <h2>工具轨迹</h2>
+        <p class="muted">Agent 生成方案时依次调用的工具，点击条目可展开查看入参与结果摘要。</p>
+        <div id="plan-trace"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 旅行问答视图 ===================== -->
+  <section id="view-qa" class="view">
+    <div class="card">
+      <h2>旅行知识问答</h2>
+      <div id="chat-box" class="chat-box"></div>
+      <div id="chat-typing" class="typing hidden">思考中…</div>
+      <form id="chat-form" class="chat-input-row">
+        <input id="chat-input" type="text" placeholder="输入问题，如：去日本需要办签证吗？" autocomplete="off">
+        <button id="chat-send-btn" class="btn" type="submit">发送</button>
+      </form>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  // ---- API 契约（与 backend/app/models/schemas.py 保持一致）----
+  // 同源访问（后端静态挂载）走相对路径，无需改动；
+  // file:// 直开调试时回退到本地后端（默认端口 8000，与 README 快速开始一致）。
+  // 后端端口不同时，只改下面这个常量即可（review P1-4：原 8010 与 README 漂移）。
+  var API_BASE = (location.protocol === 'file:') ? 'http://127.0.0.1:8000' : '';
+  var CHAT_URL = API_BASE + '/api/chat';
+
+  // ---- 通用工具 ----
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+  function truncate(s, n) { return s.length > n ? s.slice(0, n) + '…' : s; }
+  function setLoading(btn, on, text) { btn.disabled = on; btn.textContent = text; }
+  function showError(id, msg) { var el = $(id); el.textContent = msg; el.classList.remove('hidden'); }
+  function hideError(id) { $(id).classList.add('hidden'); }
+
+  // ---- 轻量 Markdown 渲染（无依赖：标题/列表/表格/代码块/加粗）----
+  function inlineMd(s) {
+    return esc(s)
+      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/`([^`]+)`/g, '<code>$1</code>');
+  }
+  function splitTableRow(line) {
+    return line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|')
+      .map(function (c) { return c.trim(); });
+  }
+  function renderTable(header, rows) {
+    var html = '<table><thead><tr>'
+      + header.map(function (c) { return '<th>' + inlineMd(c) + '</th>'; }).join('')
+      + '</tr></thead><tbody>';
+    rows.forEach(function (row) {
+      html += '<tr>' + row.map(function (c) { return '<td>' + inlineMd(c) + '</td>'; }).join('') + '</tr>';
+    });
+    return html + '</tbody></table>';
+  }
+  function renderMarkdown(text) {
+    if (!text) { return ''; }
+    var lines = String(text).split(/\r?\n/);
+    var html = '', i = 0, buf = [], inFence = false, fenceBuf = '';
+    function flushList() {
+      if (buf.length === 0) { return; }
+      var ordered = /^\d+[.、]/.test(buf[0].trim());
+      html += '<' + (ordered ? 'ol' : 'ul') + '>'
+        + buf.map(function (l) {
+          var t = l.trim().replace(/^[-*+]\s+/, '').replace(/^\d+[.、]\s+/, '');
+          return '<li>' + inlineMd(t) + '</li>';
+        }).join('')
+        + '</' + (ordered ? 'ol' : 'ul') + '>';
+      buf = [];
+    }
+    while (i < lines.length) {
+      var line = lines[i];
+      if (/^\s*```/.test(line)) {
+        if (inFence) {
+          html += '<pre>' + esc(fenceBuf) + '</pre>';
+          inFence = false; fenceBuf = '';
+        } else {
+          flushList(); inFence = true; fenceBuf = '';
+        }
+        i++; continue;
+      }
+      if (inFence) { fenceBuf += (fenceBuf ? '\n' : '') + line; i++; continue; }
+      var t = line.trim();
+      // 表格块：当前行 + 下一行分隔线（| --- |）
+      if (/^\|/.test(t) && i + 1 < lines.length
+          && /^\s*\|[\s:|-]+\|\s*$/.test(lines[i + 1])
+          && lines[i + 1].indexOf('-') !== -1) {
+        flushList();
+        var header = splitTableRow(t);
+        i += 2;
+        var rows = [];
+        while (i < lines.length && /^\|/.test(lines[i].trim())) {
+          rows.push(splitTableRow(lines[i])); i++;
+        }
+        html += renderTable(header, rows);
+        continue;
+      }
+      var h = t.match(/^(#{1,6})\s+(.*)$/);
+      if (h) {
+        flushList();
+        html += '<h' + h[1].length + '>' + inlineMd(h[2]) + '</h' + h[1].length + '>';
+      } else if (/^[-*+]\s+/.test(t) || /^\d+[.、]\s+/.test(t)) {
+        buf.push(line);
+      } else if (t === '') {
+        flushList();
+      } else {
+        flushList();
+        html += '<p>' + inlineMd(t) + '</p>';
+      }
+      i++;
+    }
+    flushList();
+    if (inFence) { html += '<pre>' + esc(fenceBuf) + '</pre>'; }
+    return html;
+  }
+  // 提取 Markdown 文本中的全部表格（供"预算明细"区独立渲染）
+  function extractTables(mdText) {
+    var tables = [];
+    if (!mdText) { return tables; }
+    var lines = String(mdText).split(/\r?\n/);
+    var i = 0;
+    while (i < lines.length) {
+      var t = lines[i].trim();
+      if (/^\|/.test(t) && i + 1 < lines.length
+          && /^\s*\|[\s:|-]+\|\s*$/.test(lines[i + 1])
+          && lines[i + 1].indexOf('-') !== -1) {
+        var header = splitTableRow(t);
+        i += 2;
+        var rows = [];
+        while (i < lines.length && /^\|/.test(lines[i].trim())) {
+          rows.push(splitTableRow(lines[i])); i++;
+        }
+        tables.push(renderTable(header, rows));
+      } else {
+        i++;
+      }
+    }
+    return tables;
+  }
+
+  // ---- 工具轨迹时间线（折叠展示：工具名/入参摘要/结果摘要）----
+  function renderTrace(trace) {
+    if (!Array.isArray(trace) || trace.length === 0) {
+      return '<p class="muted">本次调用未产生工具轨迹。</p>';
+    }
+    return trace.map(function (item, idx) {
+      var name = (item && item.name) ? esc(item.name) : ('工具 ' + (idx + 1));
+      var argsTxt = '{}';
+      try { argsTxt = JSON.stringify(item && item.args); } catch (e) { argsTxt = String(item && item.args); }
+      var resultTxt = '';
+      if (item && item.result !== undefined && item.result !== null) { resultTxt = String(item.result); }
+      return '<details class="trace-item"' + (idx === 0 ? ' open' : '') + '>'
+        + '<summary><span class="trace-idx">#' + (idx + 1) + '</span>'
+        + '<span class="trace-name">' + name + '</span></summary>'
+        + '<div class="trace-body">'
+        + '<div class="trace-row"><span class="trace-label">入参</span><code>' + esc(truncate(argsTxt, 200)) + '</code></div>'
+        + '<div class="trace-row"><span class="trace-label">结果</span><span>' + esc(truncate(resultTxt, 300)) + '</span></div>'
+        + '</div></details>';
+    }).join('');
+  }
+
+  // ---- 统一对话调用（错误统一解析 {detail}，含 422 数组结构）----
+  function formatDetail(detail, status) {
+    if (typeof detail === 'string' && detail.trim()) { return detail; }
+    if (Array.isArray(detail)) {
+      return detail.map(function (e) { return (e && e.msg) ? e.msg : '参数错误'; }).join('；');
+    }
+    return '请求失败（HTTP ' + status + '）';
+  }
+  async function callChat(message, history) {
+    var resp;
+    try {
+      resp = await fetch(CHAT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: message, history: history || null })
+      });
+    } catch (e) {
+      throw new Error('无法连接后端服务（' + CHAT_URL + ' 不可达），请确认服务已启动。');
+    }
+    var data = null;
+    try { data = await resp.json(); } catch (e) { data = null; }
+    if (!resp.ok) {
+      throw new Error(formatDetail(data && data.detail, resp.status));
+    }
+    if (!data || typeof data !== 'object') {
+      throw new Error('响应格式异常：未能解析为 JSON 对象。');
+    }
+    return data;
+  }
+
+  // ---- Tab 视图切换 ----
+  document.querySelectorAll('.tab-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.querySelectorAll('.tab-btn').forEach(function (b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      var name = btn.getAttribute('data-view');
+      document.querySelectorAll('.view').forEach(function (v) {
+        v.classList.toggle('active', v.id === 'view-' + name);
+      });
+    });
+  });
+
+  // ===================== 行程规划视图 =====================
+  $('plan-form').addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    var dest = $('plan-dest').value.trim();
+    var date = $('plan-date').value;
+    var days = $('plan-days').value.trim() || '3';
+    var budget = $('plan-budget').value.trim();
+    var pref = $('plan-pref').value.trim();
+    if (!dest) { showError('plan-error', '请填写目的地。'); return; }
+
+    var parts = ['请帮我规划一次去' + dest + '的旅行'];
+    if (date) { parts.push('出行日期' + date); }
+    parts.push('共' + days + '天');
+    if (budget) { parts.push('预算' + budget + '元'); }
+    if (pref) { parts.push('偏好：' + pref); }
+    var message = parts.join('，') + '。请给出完整的行程方案（含每日安排与预算明细表）。';
+
+    hideError('plan-error');
+    $('plan-result').classList.add('hidden');
+    setLoading($('plan-btn'), true, '规划中…');
+    try {
+      var data = await callChat(message, null);
+      // 空响应处理
+      if (!data.answer || !data.answer.trim()) {
+        throw new Error('助手未返回内容，请调整输入后重试。');
+      }
+      $('plan-answer').innerHTML = renderMarkdown(data.answer);
+      var tables = extractTables(data.answer);
+      $('plan-budget').innerHTML = tables.length
+        ? tables.join('')
+        : '<p class="muted">方案中未包含预算明细表（请检查规划提示词输出）。</p>';
+      $('plan-trace').innerHTML = renderTrace(data.trace);
+      $('plan-badge').textContent = data.scenario === 'plan' ? 'plan' : 'qa';
+      $('plan-result').classList.remove('hidden');
+      $('plan-result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (err) {
+      showError('plan-error', err.message);
+    } finally {
+      setLoading($('plan-btn'), false, '开始规划');
+    }
+  });
+
+  // ===================== 旅行问答视图（多轮） =====================
+  var history = []; // [{role:'user'|'assistant', content}] —— 累积回传实现多轮
+  var chatBox = $('chat-box');
+
+  function addMsg(role, text) {
+    var div = document.createElement('div');
+    div.className = 'msg ' + role;
+    div.textContent = text;
+    chatBox.appendChild(div);
+    chatBox.scrollTop = chatBox.scrollHeight;
+    return div;
+  }
+  function addTraceBlock(trace) {
+    var wrap = document.createElement('div');
+    wrap.className = 'trace-wrap';
+    wrap.innerHTML = renderTrace(trace);
+    chatBox.appendChild(wrap);
+    chatBox.scrollTop = chatBox.scrollHeight;
+  }
+  function setTyping(on) {
+    $('chat-typing').classList.toggle('hidden', !on);
+    chatBox.scrollTop = chatBox.scrollHeight;
+  }
+
+  $('chat-form').addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    var text = $('chat-input').value.trim();
+    if (!text) { return; }
+    $('chat-input').value = '';
+    addMsg('user', text);
+    setTyping(true);
+    setLoading($('chat-send-btn'), true, '思考中…');
+    try {
+      var data = await callChat(text, history);
+      // 服务端成功处理后，才把这一轮写入 history（失败则不入，避免上下文错位）
+      history.push({ role: 'user', content: text });
+      if (!data.answer || !data.answer.trim()) {
+        addMsg('error-msg', '（助手未返回内容，请换个说法重试）');
+        history.push({ role: 'assistant', content: '（未返回内容）' });
+      } else {
+        addMsg('assistant', data.answer);
+        history.push({ role: 'assistant', content: data.answer });
+        addTraceBlock(data.trace);
+      }
+    } catch (err) {
+      addMsg('error-msg', err.message);
+    } finally {
+      setTyping(false);
+      setLoading($('chat-send-btn'), false, '发送');
+    }
+  });
+})();
+</script>
+</body>
+</html>

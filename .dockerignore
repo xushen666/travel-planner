@@ -1,0 +1,41 @@
+# ===== 智旅通 TravelMate .dockerignore（ticket 06）=====
+# 只允许构建上下文携带镜像所需内容：backend + data/knowledge + data/prompts
+# 严禁把密钥/本地运行产物/版本库带入镜像。
+
+# ---- 密钥与本地环境（严禁入镜像）----
+.env
+.env.local
+.env.*
+!.env.example
+
+# ---- 版本库与内部资料 ----
+.git
+.gitignore
+.scratch
+docs
+AGENTS.md
+CONTEXT.md
+Hello-Agents*.pdf
+
+# ---- Python 缓存/虚拟环境 ----
+**/__pycache__/
+**/*.py[cod]
+**/.pytest_cache/
+**/.mypy_cache/
+**/.ruff_cache/
+**/.venv/
+**/venv/
+
+# ---- backend 运行产物（向量库/日志/MD5 清单由容器运行时生成）----
+backend/logs/
+backend/data/
+
+# ---- 前端（本镜像不打包前端；构建产物与依赖均不需要）----
+frontend/node_modules/
+frontend/dist/
+
+# ---- 编辑器/系统 ----
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

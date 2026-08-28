@@ -1,0 +1,53 @@
+# 智旅通 TravelMate 后端依赖清单（ticket 01）
+# 运行环境：Python 3.12；版本为当前锁定版本（2026-08 实测）。
+# 安装：python -m pip install -r requirements.txt
+
+# ---- Web 框架 ----
+# fastapi 官方文档: https://fastapi.tiangolo.com/
+fastapi==0.141.1
+# uvicorn 官方文档: https://www.uvicorn.org/
+uvicorn==0.52.1
+
+# ---- 配置 ----
+# pydantic 官方文档: https://docs.pydantic.dev/
+pydantic==2.13.4
+# pydantic-settings 官方文档: https://docs.pydantic.dev/latest/concepts/pydantic_settings/
+pydantic-settings==2.14.2
+
+# ---- 开发/测试（CI 与本地验证所需；pytest 离线运行不依赖密钥与外网）----
+# pytest 官方文档: https://docs.pytest.org/
+pytest==9.1.1
+# httpx 官方文档: https://www.python-httpx.org/（fastapi TestClient 依赖）
+httpx==0.28.1
+
+# ---- LangChain / RAG（ticket 02 生效；知识库向量化 + 检索总结）----
+# langchain 官方文档: https://python.langchain.com/
+langchain==1.3.14
+# langchain-community 官方文档: https://python.langchain.com/docs/integrations/platforms/community/
+langchain-community==0.4.2
+# langchain-deepseek 官方文档: https://python.langchain.com/docs/integrations/chat/deepseek/
+langchain-deepseek==1.1.0
+# langchain-chroma 官方文档: https://python.langchain.com/docs/integrations/vectorstores/chroma/
+langchain-chroma==1.1.0
+# langchain-text-splitters 官方文档: https://python.langchain.com/docs/how_to/recursive_text_splitter/
+langchain-text-splitters==1.1.2
+# chromadb 官方文档: https://docs.trychroma.com/
+chromadb==1.5.9
+# dashscope SDK（DashScopeEmbeddings 运行时依赖；DASHSCOPE_API_KEY 配在 .env）
+dashscope==1.26.5
+# pypdf（PyPDFLoader 解析 PDF 依赖）
+pypdf==6.14.2
+# 注：langchain-dashscope 0.1.8 与 langchain-core 1.x 不兼容（import 即失败），
+# 嵌入模型改从 langchain-community 导入，故不列入本清单（见 ticket 02 Answer）。
+
+# ---- 外部能力（ticket 03）：MCP 工具适配层（ADR-0002）----
+# langchain-mcp-adapters 官方文档: https://github.com/langchain-ai/langchain-mcp-adapters
+langchain-mcp-adapters==0.3.2
+# mcp 官方文档: https://github.com/modelcontextprotocol/python-sdk（langchain-mcp-adapters 传递依赖，代码直接导入）
+mcp==1.29.1
+
+# ---- MCP 运行时启动器 ----
+# uv 官方文档: https://docs.astral.sh/uv/
+# amap 模式以 `uvx amap-mcp-server` 启动高德 MCP server（ADR-0002）；
+# 镜像内必需（Dockerfile 环境无系统级 uv，本依赖同时惠及本地 venv）
+uv==0.11.17

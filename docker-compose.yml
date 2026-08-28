@@ -1,0 +1,56 @@
+# ===== 智旅通 TravelMate 一键启动（ticket 06；review 修复轮）=====
+# 用法：docker compose up --build -d   （首次构建约几分钟）
+# 说明：
+# - 服务名 travelmate，端口映射 8000:8000；
+# - env_file 注入根目录 .env（不存在时不报错，mock 模式零配置可启动）；
+# - data/knowledge 与 data/prompts 绑定挂载：宿主机改文档/提示词即时生效
+#   （已入库文档改动后调用 POST /api/kb/reload 重新向量化）；
+# - backend/data 命名卷持久化（review P0-1）：同时覆盖向量库
+#   backend/data/vectorstore 与 MD5 清单 backend/data/knowledge_md5.txt，
+#   容器重建不丢已入库向量、不重复入库；
+# - HOST/PORT 环境变量被容器 CMD 读取（Dockerfile `sh -c` 展开），
+#   此处 environment 优先级高于 env_file，保证默认 0.0.0.0:8000；
+# - 本镜像不打包前端；如需在容器内直接访问 Web UI，取消下面
+#   frontend 挂载的注释（host 前端目录只读挂到 /frontend）。
+
+services:
+  travelmate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: travelmate:0.1.0
+    container_name: travelmate
+    ports:
+      - "8000:8000"
+    env_file:
+      # required: false —— 无 .env 时（纯 mock 模式）也能启动
+      - path: .env
+        required: false
+    environment:
+      # 容器内服务绑定地址/端口（Dockerfile CMD 经 ${HOST:-0.0.0.0} /
+      # ${PORT:-8000} 展开读取；environment 优先于 env_file，端口与
+      # ports 映射保持一致）
+      - HOST=0.0.0.0
+      - PORT=8000
+    volumes:
+      # 知识库与提示词：绑定挂载便于热更新（改文档后调 /api/kb/reload）
+      - ./data/knowledge:/data/knowledge
+      - ./data/prompts:/data/prompts
+      # 运行态数据：命名卷持久化（向量库 + MD5 清单），容器重建不丢
+      - travelmate_data:/backend/data
+      # 前端页面：只读挂载，容器内直接访问 Web UI（http://localhost:8000/）
+      - ./frontend:/frontend:ro
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import os, urllib.request; p = os.environ.get('PORT', '8000'); urllib.request.urlopen(f'http://127.0.0.1:{p}/health', timeout=5)"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    restart: unless-stopped
+
+volumes:
+  travelmate_data:
