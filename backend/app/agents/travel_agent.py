@@ -60,6 +60,37 @@ def _summarize_content(content: Any) -> str:
     return text
 
 
+def _amap_summary(name: str, content: Any) -> str:
+    """只处理高德的用户可见摘要，保留模型使用的完整工具消息。"""
+    raw = content
+    if isinstance(raw, list):
+        raw = next((b.get("text") for b in raw if isinstance(b, dict)
+                    and b.get("type") == "text"), None)
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw)
+        except json.JSONDecodeError:
+            raw = None
+    if not isinstance(raw, dict) or "error" in raw:
+        return "高德查询失败或返回格式异常"
+    if name == "maps_weather":
+        forecasts = raw.get("forecasts")
+        if isinstance(forecasts, list) and forecasts and isinstance(forecasts[0], dict):
+            day = forecasts[0]
+            if all(day.get(k) for k in ("date", "dayweather", "nightweather")):
+                return _summarize_content(
+                    f"{raw.get('city', '')} · {len(forecasts)} 天预报 · {day['date']} "
+                    f"白天{day['dayweather']}，夜间{day['nightweather']}"
+                )
+    elif isinstance(raw.get("pois"), list):
+        names = [p["name"] for p in raw["pois"] if isinstance(p, dict)
+                 and isinstance(p.get("name"), str) and p["name"].strip()]
+        if not names:
+            return "未找到匹配地点"
+        return _summarize_content(f"返回 {len(names)} 个地点 · " + "、".join(names[:3]))
+    return "高德查询失败或返回格式异常"
+
+
 def extract_trace(messages: list[BaseMessage]) -> list[dict[str, Any]]:
     """从消息历史提取工具调用链（trace: 工具名/入参/结果摘要）。
 
@@ -77,14 +108,16 @@ def extract_trace(messages: list[BaseMessage]) -> list[dict[str, Any]]:
             continue
         for call in msg.tool_calls or []:
             tool_message = results.get(call.get("id", ""))
-            result = (
-                _summarize_content(tool_message.content)
-                if tool_message is not None
-                else "（无工具结果）"
-            )
+            name = str(call.get("name", ""))
+            if tool_message is None:
+                result = "（无工具结果）"
+            elif name in {"maps_weather", "maps_text_search"}:
+                result = _amap_summary(name, tool_message.content)
+            else:
+                result = _summarize_content(tool_message.content)
             trace.append(
                 {
-                    "name": str(call.get("name", "")),
+                    "name": name,
                     "args": call.get("args", {}) or {},
                     "result": result,
                 }

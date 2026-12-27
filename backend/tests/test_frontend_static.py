@@ -68,3 +68,10 @@ class TestPageContractGuard:
             "scenario",         # 响应字段（场景标识）
         ):
             assert token in html, f"页面缺少契约字段: {token}"
+
+def test_budget_input_and_output_are_distinct():
+    from pathlib import Path
+    html = (Path(__file__).resolve().parents[2] / "frontend/index.html").read_text("utf-8")
+    assert html.count('id="plan-budget"') == 1
+    assert html.count('id="plan-budget-table"') == 1
+    assert "$('plan-budget-table').innerHTML" in html

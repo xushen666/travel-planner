@@ -32,6 +32,7 @@ import asyncio
 from typing import Any
 
 from langchain_core.tools import BaseTool, tool
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.config import Settings
 from app.logging_conf import logger
@@ -110,12 +111,21 @@ def build_native_tools(rag_service: RagService | None) -> list[BaseTool]:
 # ---------------------------------------------------------------------------
 
 
+class HotelRequest(BaseModel):
+    """模型侧的单晚房价上限与行程总预算分开校验。"""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    city: str = Field(min_length=1)
+    nightly_budget: float | None = Field(
+        default=None, ge=0, allow_inf_nan=False,
+        description="用户明确给出的每晚房费上限（元）。只有全程预算时省略。",
+    )
+
+
 def build_mock_mcp_tools() -> list[BaseTool]:
     """把本地 mock MCP server 的 3 个纯函数包装为 BaseTool（离线可用）。
 
-    工具名/参数形状与真实高德 server 对齐（get_weather / search_attractions /
-    recommend_hotels），是二者的替换边界（ADR-0002）；不经 MCP 传输，
-    直接调用函数本体（ticket 03 已验证契约）。
+    本地模式直接调用 Python 函数。高德模式按服务端实际返回的工具清单动态加载。
     """
 
     @tool
@@ -128,10 +138,10 @@ def build_mock_mcp_tools() -> list[BaseTool]:
         """查询指定城市的推荐景点列表（名称/简介/门票/时长/热度）。"""
         return mock_mcp_server.search_attractions(city)
 
-    @tool
-    def recommend_hotels(city: str, budget: float | None = None) -> str:
-        """查询指定城市的推荐酒店（可按每晚预算上限过滤）。"""
-        return mock_mcp_server.recommend_hotels(city, budget)
+    @tool(args_schema=HotelRequest)
+    def recommend_hotels(city: str, nightly_budget: float | None = None) -> str:
+        """按城市推荐酒店。只有用户指定单晚房费上限时才传 nightly_budget。"""
+        return mock_mcp_server.recommend_hotels(city, budget=nightly_budget)
 
     return [get_weather, search_attractions, recommend_hotels]
 
@@ -141,7 +151,7 @@ def _amap_client_config(settings: Settings) -> dict[str, dict[str, Any]]:
     return {
         "amap": {
             "command": "uvx",
-            "args": ["amap-mcp-server"],
+            "args": ["--with", "pydantic<2.13", "amap-mcp-server"],
             "env": {"AMAP_MAPS_API_KEY": settings.amap_api_key},
             "transport": "stdio",
         }

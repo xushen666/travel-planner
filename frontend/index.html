@@ -226,7 +226,7 @@
       <div class="card">
         <h2>预算明细</h2>
         <p class="muted">以下表格摘自行程方案中的预算明细（若方案未生成表格则显示提示）。</p>
-        <div id="plan-budget" class="md"></div>
+        <div id="plan-budget-table" class="md"></div>
       </div>
       <div class="card">
         <h2>工具轨迹</h2>
@@ -354,7 +354,7 @@
     if (inFence) { html += '<pre>' + esc(fenceBuf) + '</pre>'; }
     return html;
   }
-  // 提取 Markdown 文本中的全部表格（供"预算明细"区独立渲染）
+  // 提取包含费用或合计的预算表格（供"预算明细"区独立渲染）
   function extractTables(mdText) {
     var tables = [];
     if (!mdText) { return tables; }
@@ -371,7 +371,10 @@
         while (i < lines.length && /^\|/.test(lines[i].trim())) {
           rows.push(splitTableRow(lines[i])); i++;
         }
-        tables.push(renderTable(header, rows));
+        if (/预算|金额|费用|开支/.test(header.join(' ')) ||
+            rows.some(function (row) { return /合计|总计/.test(row[0]); })) {
+          tables.push(renderTable(header, rows));
+        }
       } else {
         i++;
       }
@@ -470,7 +473,7 @@
       }
       $('plan-answer').innerHTML = renderMarkdown(data.answer);
       var tables = extractTables(data.answer);
-      $('plan-budget').innerHTML = tables.length
+      $('plan-budget-table').innerHTML = tables.length
         ? tables.join('')
         : '<p class="muted">方案中未包含预算明细表（请检查规划提示词输出）。</p>';
       $('plan-trace').innerHTML = renderTrace(data.trace);
@@ -491,7 +494,12 @@
   function addMsg(role, text) {
     var div = document.createElement('div');
     div.className = 'msg ' + role;
-    div.textContent = text;
+    if (role === 'assistant') {
+      div.classList.add('md');
+      div.innerHTML = renderMarkdown(text);
+    } else {
+      div.textContent = text;
+    }
     chatBox.appendChild(div);
     chatBox.scrollTop = chatBox.scrollHeight;
     return div;
