@@ -32,6 +32,15 @@ from app.services.vector_store import VectorStoreService
 TEST_COLLECTION = "travelmate_test"
 
 
+@pytest.fixture(autouse=True)
+def isolate_settings(monkeypatch: pytest.MonkeyPatch) -> None:
+    """离线测试仅使用默认配置和用例显式注入的环境变量。"""
+    for field in Settings.model_fields:
+        monkeypatch.delenv(field.upper(), raising=False)
+        monkeypatch.delenv(field, raising=False)
+    monkeypatch.setitem(Settings.model_config, "env_file", None)
+
+
 class HashEmbeddings(Embeddings):
     """确定性假嵌入（离线可复现）：文本 md5 哈希 → 16 维 0..1 向量。
 

@@ -11,8 +11,10 @@
   用于安排每日行程与穿衣建议。
 - search_attractions(city)：查询城市推荐景点（名称/门票/游玩时长/热度），
   用于编排每日景点。
-- recommend_hotels(city, budget=None)：查询城市推荐酒店（星级/价格/位置），
-  budget 为每晚预算上限，用于住宿安排。
+- recommend_hotels(city, nightly_budget=None) 查询酒店。仅当用户明确指定每晚房费上限时传入 nightly_budget。
+  例如杭州三日游总预算 2000 元，只传 city="杭州"。若另提每晚不超过 300 元，再传 nightly_budget=300。
+  全程预算只传给 estimate_budget，禁止直接作为房价或按天均分为房价。
+  若接入高德 MCP，使用当前实际可用的工具及参数，未查到的价格明确标注待确认。
 - estimate_budget(city, days, budget=None, travelers=1)：估算预算明细
   （门票/交通/住宿/餐饮分项），用于预算明细表。
 

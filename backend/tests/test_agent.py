@@ -144,7 +144,7 @@ class TestPlanScenario:
                     ("fill_context_for_plan", {}),
                     ("get_weather", {"city": "杭州"}),
                     ("search_attractions", {"city": "杭州"}),
-                    ("recommend_hotels", {"city": "杭州", "budget": 300.0}),
+                    ("recommend_hotels", {"city": "杭州", "nightly_budget": 300.0}),
                     (
                         "estimate_budget",
                         {"city": "杭州", "days": 3, "budget": 2000.0, "travelers": 2},
@@ -161,7 +161,7 @@ class TestPlanScenario:
 
         result = asyncio.run(
             agent.execute_async(
-                [HumanMessage(content="请帮我规划杭州 3 日游，预算 2000 元，2 人")],
+                [HumanMessage(content="请帮我规划杭州 3 日游，预算 2000 元，2 人，每晚住宿上限 300 元")],
             )
         )
 
@@ -236,6 +236,33 @@ class TestNativeTools:
         assert out  # 返回非空场景标记文本（无业务逻辑）
 
 
+def test_relative_config_is_independent_of_launch_directory(monkeypatch, tmp_path):
+    from app.config import PROJECT_ROOT
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("PROMPTS_DIR", "data/prompts")
+    assert Settings(_env_file=None).prompts_dir == PROJECT_ROOT / "data/prompts"
+
+
+@pytest.mark.parametrize(("name", "payload", "expected"), [
+    ("maps_weather", {"city": "杭州市", "forecasts": [
+        {"date": "2026-01-01", "dayweather": "晴", "nightweather": "阴"}
+    ]}, "杭州市 · 1 天预报 · 2026-01-01 白天晴，夜间阴"),
+    ("maps_text_search", {"pois": [{"name": "甲"}, {"name": "乙"}]}, "返回 2 个地点 · 甲、乙"),
+    ("maps_text_search", {"pois": []}, "未找到匹配地点"),
+    ("maps_weather", {"error": "upstream error details"}, "高德查询失败或返回格式异常"),
+])
+def test_amap_trace_summary(name, payload, expected):
+    import json
+    from langchain_core.messages import ToolMessage
+    from app.agents.travel_agent import extract_trace
+
+    content = [{"type": "text", "text": json.dumps(payload, ensure_ascii=False)}]
+    request = AIMessage(content="", tool_calls=[{"id": "t1", "name": name, "args": {}}])
+    result = ToolMessage(content=content, tool_call_id="t1")
+    assert extract_trace([request, result])[0]["result"] == expected
+    assert result.content == content
+
+
 class TestMcpTools:
     """MCP 工具加载（ADR-0002 双模式）：mock 离线可用；amap 缺 key 降级。"""
 
@@ -243,6 +270,20 @@ class TestMcpTools:
         tools = {t.name: t for t in build_mock_mcp_tools()}
         assert set(tools) == {"get_weather", "search_attractions", "recommend_hotels"}
         assert "【天气】杭州" in tools["get_weather"].invoke({"city": "杭州"})
+
+    def test_no_hotel_limit_from_trip_total(self) -> None:
+        hotel = {t.name: t for t in build_mock_mcp_tools()}["recommend_hotels"]
+        assert "预算提示" not in hotel.invoke({"city": "杭州"})
+        assert "按每晚 300 元筛选" in hotel.invoke({"city": "杭州", "nightly_budget": 300})
+
+    @pytest.mark.parametrize("invalid", [{"budget": 2000}, {"nightly_budget": -1},
+                                         {"nightly_budget": float("inf")}, {"city": " "}])
+    def test_invalid_hotel_arguments(self, invalid: dict) -> None:
+        from pydantic import ValidationError
+
+        hotel = {t.name: t for t in build_mock_mcp_tools()}["recommend_hotels"]
+        with pytest.raises(ValidationError):
+            hotel.invoke({"city": "杭州", **invalid})
 
     def test_load_mcp_tools_mock_default_returns_three(self) -> None:
         tools = load_mcp_tools(Settings(_env_file=None))

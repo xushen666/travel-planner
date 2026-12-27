@@ -12,7 +12,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # 项目根目录：backend/app/config.py -> parents[0]=app, [1]=backend, [2]=travel-agent 根
@@ -73,6 +73,13 @@ class Settings(BaseSettings):
     deepseek_api_key: str | None = None
     dashscope_api_key: str | None = None
     amap_api_key: str | None = None
+
+    @field_validator("knowledge_dir", "prompts_dir", "frontend_dir", "data_dir",
+                     "log_dir", "vectorstore_dir", "knowledge_md5_file")
+    @classmethod
+    def project_path(cls, path: Path) -> Path:
+        """配置文件中的相对路径统一从项目根目录解析。"""
+        return path if path.is_absolute() else PROJECT_ROOT / path
 
     def secret_values(self) -> list[str]:
         """非空密钥值列表：供日志脱敏过滤器使用（绝不打印明文）。"""

@@ -18,6 +18,8 @@ venv/
 # ---- backend 运行产物 ----
 backend/logs/
 backend/data/
+/backend/backend/data/
+/backend/tmp*/
 data/knowledge/vectorstore/
 *.log
 
